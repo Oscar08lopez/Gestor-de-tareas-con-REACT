@@ -5,8 +5,12 @@ import { ETIQUETAS_ESTADO, ESTADOS } from './constantes.js'
 import { useTareas } from './context/useTareas.js'
 import './App.css'
 
+/* Estados disponibles para las tareas. Se obtienen una sola vez para reutilizarlos
+   en filtros y para calcular el siguiente estado de una tarjeta. */
 const estados = Object.values(ESTADOS)
 
+/* Convierte una fecha de JavaScript al formato YYYY-MM-DD, que coincide con
+   el formato usado por el campo de tipo date y por las tareas guardadas. */
 function fechaLocal(fecha) {
   const anio = fecha.getFullYear()
   const mes = String(fecha.getMonth() + 1).padStart(2, '0')
@@ -14,6 +18,9 @@ function fechaLocal(fecha) {
   return `${anio}-${mes}-${dia}`
 }
 
+/* Formulario reutilizable para crear una tarea o editar la tarea seleccionada.
+   Los estados guardan el contenido de los campos y manejarEnvio valida y
+   entrega esos datos al componente padre. */
 function FormularioTarea({ tareaEditando, onGuardar, onCancelar }) {
   const [nombre, setNombre] = useState(tareaEditando?.nombre ?? '')
   const [descripcion, setDescripcion] = useState(tareaEditando?.descripcion ?? '')
@@ -86,6 +93,8 @@ function FormularioTarea({ tareaEditando, onGuardar, onCancelar }) {
   )
 }
 
+/* Presenta una tarea dentro de la lista. También ofrece los controles para
+   cambiar su estado, editarla o eliminarla y calcula el siguiente estado. */
 function TarjetaTarea({ tarea, onEditar, onEliminar, onCambiarEstado }) {
   const siguienteEstado = estados[(estados.indexOf(tarea.estado) + 1) % estados.length]
 
@@ -132,6 +141,8 @@ function TarjetaTarea({ tarea, onEditar, onEliminar, onCambiarEstado }) {
   )
 }
 
+/* Vista principal de tareas. Aquí se coordinan el formulario, los filtros,
+   la búsqueda, el ordenamiento y todas las acciones que modifican las tareas. */
 function ListaTareas() {
   const { tareas, dispatch } = useTareas()
   const [tareaEditando, setTareaEditando] = useState(null)
@@ -139,6 +150,8 @@ function ListaTareas() {
   const [busqueda, setBusqueda] = useState('')
   const [orden, setOrden] = useState('fecha')
 
+  /* useMemo evita recalcular la lista visible si no cambian las tareas,
+     el texto de búsqueda, el filtro o el orden seleccionado. */
   const tareasVisibles = useMemo(() => {
     const consulta = busqueda.trim().toLocaleLowerCase('es')
     return tareas
@@ -154,6 +167,8 @@ function ListaTareas() {
       })
   }, [busqueda, filtro, orden, tareas])
 
+  /* Decide si se debe actualizar una tarea existente o agregar una nueva.
+     Las tareas nuevas reciben un identificador único y comienzan pendientes. */
   function guardarTarea(datos) {
     if (tareaEditando) {
       dispatch({ type: 'EDITAR', payload: { ...tareaEditando, ...datos } })
@@ -175,6 +190,7 @@ function ListaTareas() {
 
   return (
     <main className="page-content">
+      {/* Encabezado con el resumen general: tareas pendientes y cantidad total. */}
       <section className="welcome-row">
         <div>
           <p className="eyebrow">TU ESPACIO DE TRABAJO</p>
@@ -191,6 +207,7 @@ function ListaTareas() {
         </div>
       </section>
 
+      {/* Área principal dividida en el formulario de creación y la lista filtrable. */}
       <section className="workspace-grid">
         <FormularioTarea
           key={tareaEditando?.id ?? 'nueva'}
@@ -207,6 +224,7 @@ function ListaTareas() {
             </div>
           </div>
           <div className="filters">
+            {/* Controles que actualizan la búsqueda, el filtro por estado y el orden. */}
             <Input
               aria-label="Buscar tareas"
               onChange={(evento) => setBusqueda(evento.target.value)}
@@ -230,6 +248,7 @@ function ListaTareas() {
               </select>
             </label>
           </div>
+          {/* Muestra las tarjetas resultantes o un mensaje cuando no hay coincidencias. */}
           <div className="task-list" aria-live="polite">
             {tareasVisibles.length > 0 ? tareasVisibles.map((tarea) => (
               <TarjetaTarea
@@ -256,6 +275,8 @@ function ListaTareas() {
   )
 }
 
+/* Vista de calendario. Construye las celdas del mes actual y coloca dentro
+   de cada día las tareas cuya fecha coincide con esa celda. */
 function Calendario() {
   const { tareas } = useTareas()
   const [mesActual, setMesActual] = useState(() => {
@@ -266,6 +287,8 @@ function Calendario() {
   const mes = mesActual.getMonth()
   const diasEnMes = new Date(anio, mes + 1, 0).getDate()
   const primerDia = (new Date(anio, mes, 1).getDay() + 6) % 7
+  /* Las celdas vacías completan la cuadrícula hasta que aparece el primer día
+     del mes y luego se generan todos los días reales del mes. */
   const celdas = [...Array(primerDia).fill(null), ...Array.from({ length: diasEnMes }, (_, indice) => indice + 1)]
 
   return (
@@ -304,9 +327,11 @@ function Calendario() {
           </div>
         </div>
         <div className="calendar-grid" role="grid">
+          {/* Encabezados de los días de la semana. */}
           {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((dia) => (
             <div className="calendar-weekday" key={dia} role="columnheader">{dia}</div>
           ))}
+          {/* Por cada celda se busca la fecha correspondiente y las tareas asignadas. */}
           {celdas.map((dia, indice) => {
             const fecha = dia ? fechaLocal(new Date(anio, mes, dia)) : null
             const tareasDelDia = tareas.filter((tarea) => tarea.fecha === fecha)
@@ -334,6 +359,8 @@ function Calendario() {
   )
 }
 
+/* Componente raíz de la aplicación. Define la barra superior compartida
+   y las rutas que muestran la lista de tareas o el calendario. */
 function App() {
   return (
     <div className="app-shell">

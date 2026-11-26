@@ -1,6 +1,9 @@
 import { estadoInicial, tareasReducer } from './tareasReducer.js'
 import { ESTADOS } from '../constantes.js'
 
+/* Este archivo prueba las operaciones principales sobre la lista de tareas.
+   Cada prueba empieza con el estado inicial y verifica el resultado esperado
+   después de agregar, eliminar, editar o enviar una acción desconocida. */
 describe('tareasReducer', () => {
   test('agrega una tarea sin mutar el estado anterior', () => {
     const nuevaTarea = {

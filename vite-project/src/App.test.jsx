@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { TareasProvider } from './context/TareasContext.jsx'
 
+/* Esta ayuda prepara la aplicación para una prueba.
+   Agrega los proveedores necesarios y permite abrir una página específica
+   dentro de una memoria temporal simulada. */
 function renderApp(initialEntry = '/') {
   return render(
     <ChakraProvider value={defaultSystem}>
@@ -20,6 +23,8 @@ function renderApp(initialEntry = '/') {
   )
 }
 
+/* Estas pruebas comprueban la experiencia completa del usuario:
+   crear, editar y borrar tareas; cambiar estados y filtros; y navegar al calendario. */
 describe('aplicación de tareas', () => {
   test('permite crear, editar y eliminar tareas', async () => {
     const user = userEvent.setup()
